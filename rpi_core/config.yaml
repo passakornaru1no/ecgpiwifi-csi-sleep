@@ -1,0 +1,52 @@
+# ==============================================================================
+# Lucid CSI System — Master Configuration & Physics Parameters
+# Module: rpi_core/config.yaml
+# Hardware Target: Raspberry Pi 5 (Python 3.9+) + ESP32-C3
+# ==============================================================================
+
+rf_csi:
+  wifi_channel: 11                 # Connectionless ESP-NOW channel (11 or 13)
+  packet_rate_hz: 100              # Continuous packet transmission rate (100 packets/sec)
+  subcarriers_count: 52            # Active subcarriers (LLTF 20MHz mode, excluding nulls)
+  serial_port: "/dev/esp32_rx"      # Persistent udev symlink for ESP32-C3 RX
+  baud_rate: 921600                # High-speed UART baud rate
+
+windowing:
+  epoch_window_sec: 30             # Sleep analysis window size (standard clinical sleep epoch)
+  slide_step_sec: 5                # Window slide step for quasi-realtime evaluation
+  sample_rate_hz: 100              # CSI sampling frequency
+  ring_buffer_size: 3000           # 30s * 100Hz = 3000 samples x 52 subcarriers
+
+gatekeeper:
+  motion_var_multiplier: 3.5       # Moving variance threshold multiplier relative to baseline
+  settling_time_sec: 15            # Settling grace period after motion stops to recompute baseline
+  motion_window_sec: 2.0           # Short window size for moving variance calculation
+
+dsp_bands:
+  resp_band_hz: [0.15, 0.45]       # Normal breathing frequency: 9-27 breaths per minute
+  cardiac_band_hz: [0.85, 2.00]    # Sleeping heart rate: 51-120 beats per minute
+  butterworth_order: 4             # 4th-order zero-phase Butterworth filter
+  hampel_window_size: 7            # Spike removal Hampel filter window
+  hampel_n_sigmas: 3.0             # Hampel outlier threshold
+
+ai_logic:
+  min_sleep_onset_min: 60          # Gate: Block audio triggers during the first 60 mins of sleep
+  min_atonia_sec: 300              # Gate: Require at least 5 minutes of stillness (REM atonia)
+  rem_prob_threshold: 0.80         # Minimum P(REM) probability threshold to cue (80%)
+  cooldown_after_cue_min: 30       # Mandatory rest interval after firing a cue before re-triggering
+  model_mode: "heuristic"          # "heuristic" (cold-start Z-scores) or "ml" (RandomForest/LightGBM)
+  ml_model_path: "models/rem_randomforest.pkl"
+
+audio:
+  cue_file_path: "assets/lucid_cue.wav"
+  fade_in_duration_sec: 10         # Gradual volume fade-in duration (0% to MAX_TARGET_VOLUME)
+  max_target_volume: 0.35          # Maximum audio volume (0.0 - 1.0, calibrated per user)
+  initial_volume: 0.05             # Starting volume (5%)
+  abort_poll_interval_ms: 100      # Closed-loop abort check frequency during cue playback
+
+logging:
+  data_log_dir: "data_logs"
+  enable_csv_export: true
+  mqtt_broker_host: "localhost"
+  mqtt_broker_port: 1883
+  mqtt_topic_telemetry: "lucid/telemetry"
